@@ -18,16 +18,21 @@ namespace Xmax.SDK
         /// <summary>The exact model identifier sent to the session API.</summary>
         internal string Name { get; }
 
+        /// <summary>The model name shown to developers and users.</summary>
+        internal string DisplayName { get; }
+
         /// <summary>The immutable media limits and supported generation canvases.</summary>
         internal RealtimeModelCapabilities Capabilities { get; }
 
         /// <summary>Creates a registered model definition.</summary>
         internal ModelDefinition(
             string name,
+            string displayName,
             RealtimeModelCapabilities capabilities
         )
         {
             Name = name;
+            DisplayName = displayName;
             Capabilities = capabilities;
         }
     }

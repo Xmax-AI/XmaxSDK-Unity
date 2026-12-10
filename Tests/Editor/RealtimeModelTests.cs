@@ -19,11 +19,20 @@ namespace Xmax.SDK.Tests
     public sealed class RealtimeModelTests
     {
 
-        /// <summary>Registers the X2.1 server name with its sizing capabilities.</summary>
-        [TestCase(RealtimeModel.X2_1, "x2.1")]
-        public void X21ModelHasExpectedSizingRules(
+        /// <summary>Registers each model's server ID, pixel limits, and default video format.</summary>
+#pragma warning disable CS0618 // Verify the sizing contracts of the deprecated models.
+        [TestCase(RealtimeModel.X2_1, "x2.1", 200_000, 2_100_000, 1080, 1920)]
+        [TestCase(RealtimeModel.X2_1_Flash, "x2.1-flash", 0, 921_600, 704, 1280)]
+#pragma warning restore CS0618
+        [TestCase(RealtimeModel.X2_2, "x2.2", 200_000, 2_100_000, 1080, 1920)]
+        [TestCase(RealtimeModel.X2_2_Flash, "x2.2-flash", 200_000, 921_600, 704, 1280)]
+        public void ModelHasExpectedSizingRules(
             RealtimeModel model,
-            string name
+            string name,
+            int minimumPixels,
+            int maximumPixels,
+            int defaultWidth,
+            int defaultHeight
         )
         {
             var definition = RealtimeModelRegistry.Get(model);
@@ -37,11 +46,11 @@ namespace Xmax.SDK.Tests
                 RealtimeModelRegistry.Get(model).Capabilities
             );
             Assert.AreEqual(
-                200000,
+                minimumPixels,
                 capability.MinimumPixels
             );
             Assert.AreEqual(
-                2100000,
+                maximumPixels,
                 capability.MaximumPixels
             );
             Assert.AreEqual(
@@ -50,8 +59,8 @@ namespace Xmax.SDK.Tests
             );
             Assert.AreEqual(
                 new RealtimeVideoFormat(
-                    1080,
-                    1920,
+                    defaultWidth,
+                    defaultHeight,
                     30
                 ),
                 capability.DefaultCameraVideoFormat
@@ -60,8 +69,16 @@ namespace Xmax.SDK.Tests
                 5,
                 capability.ResolutionBuckets.Count
             );
-            Assert.Throws<ArgumentOutOfRangeException>(() => RealtimeModelRegistry.Get((RealtimeModel)2));
-            Assert.Throws<ArgumentOutOfRangeException>(() => RealtimeModelRegistry.Get((RealtimeModel)3));
+        }
+
+        /// <summary>Rejects values outside the public model enum.</summary>
+        [TestCase(-1)]
+        [TestCase(4)]
+        public void UnknownModelIsRejected(
+            int modelValue
+        )
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new RealtimeConfiguration((RealtimeModel)modelValue));
         }
 
         /// <summary>Resolves representative external input dimensions to the expected media baseline.</summary>
@@ -79,7 +96,7 @@ namespace Xmax.SDK.Tests
         )
         {
             var result = new MediaService().ResolveMediaSize(
-                RealtimeModel.X2_1,
+                RealtimeModel.X2_2,
                 width,
                 height
             );
@@ -106,7 +123,7 @@ namespace Xmax.SDK.Tests
         {
             var service = new MediaService();
             var result = service.ResolveMediaSize(
-                RealtimeModel.X2_1,
+                RealtimeModel.X2_2,
                 width,
                 height
             );
@@ -132,7 +149,7 @@ namespace Xmax.SDK.Tests
         public void ExternalBaselineAndGenerationCanvasAreIndependentOfCameraBuckets()
         {
             var service = new MediaService();
-            var model = RealtimeModel.X2_1;
+            var model = RealtimeModel.X2_2;
             var media = service.ResolveMediaSize(
                 model,
                 1920,

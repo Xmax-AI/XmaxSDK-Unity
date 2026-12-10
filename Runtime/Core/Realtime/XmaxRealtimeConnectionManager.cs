@@ -73,7 +73,7 @@ namespace Xmax.SDK
 
         /// <summary>Creates a server session and joins RTC, rolling back acquired resources on failure or cancellation.</summary>
         ///
-        /// <remarks>The stream must belong to this manager. Dimension overloads create a local external stream. Online RTC is supported only in Android Player.</remarks>
+        /// <remarks>The stream must belong to this manager. Dimension overloads create a local external stream. Online RTC requires an Android, macOS, or Windows x64 Player.</remarks>
         internal async Task<RealtimeMediaStream> ConnectAsync(
             string model,
             RealtimeVideoFormat format,

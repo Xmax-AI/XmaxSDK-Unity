@@ -59,13 +59,13 @@ namespace Xmax.SDK
         event Action<RemoteStream, byte[]> RoomMessageReceived;
 
         /// <summary>
-        /// Rejects RTC startup outside Android Player before any server session is created.
+        /// Rejects RTC startup on unsupported platforms before any server session is created.
         /// </summary>
         void ValidatePlatform();
 
         /// <summary>Acquires and initializes the exclusive engine before an online session is created.</summary>
         ///
-        /// <remarks>Local preview outside Android Player leaves native RTC unloaded.</remarks>
+        /// <remarks>Local preview on unsupported platforms leaves native RTC unloaded.</remarks>
         Task InitializeAsync(
             CancellationToken cancellationToken
         );

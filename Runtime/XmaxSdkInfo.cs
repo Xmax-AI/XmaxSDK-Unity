@@ -16,6 +16,6 @@ namespace Xmax.SDK
     {
 
         /// <summary>The SDK version matching package.json.</summary>
-        public const string Version = "1.1.2";
+        public const string Version = "2.2.0";
     }
 }

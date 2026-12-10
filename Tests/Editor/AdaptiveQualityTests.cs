@@ -395,7 +395,7 @@ namespace Xmax.SDK.Tests
             var manager = new XmaxRealtimeManager(
                 new XmaxConfiguration("test"),
                 new RealtimeConfiguration(
-                    RealtimeModel.X2_1,
+                    RealtimeModel.X2_2,
                     false
                 ),
                 new FakeSessions(),
@@ -481,7 +481,7 @@ namespace Xmax.SDK.Tests
             var manager = new XmaxRealtimeManager(
                 new XmaxConfiguration("test"),
                 new RealtimeConfiguration(
-                    RealtimeModel.X2_1,
+                    RealtimeModel.X2_2,
                     false
                 ),
                 new FakeSessions(),

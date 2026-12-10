@@ -239,7 +239,7 @@ namespace Xmax.SDK
         /// </remarks>
         public XmaxRealtimeManager(
             string apiKey,
-            RealtimeModel model = RealtimeModel.X2_1,
+            RealtimeModel model = RealtimeConfiguration.DefaultModel,
             string baseUrl = XmaxConfiguration.DefaultBaseUrl,
             XmaxLoggerOption loggerOptions = XmaxLoggerOption.None
         )
@@ -533,7 +533,7 @@ namespace Xmax.SDK
         ///
         /// <remarks>
         /// The stream must belong to this manager. Dimension overloads create a local external stream. Online
-        /// RTC is supported only in Android Player.
+        /// RTC requires an Android, macOS, or Windows x64 Player.
         /// </remarks>
         public Task<RealtimeMediaStream> ConnectAsync(
             RealtimeMediaStream localStream,
@@ -556,7 +556,7 @@ namespace Xmax.SDK
         ///
         /// <remarks>
         /// The stream must belong to this manager. Dimension overloads create a local external stream. Online
-        /// RTC is supported only in Android Player.
+        /// RTC requires an Android, macOS, or Windows x64 Player.
         /// </remarks>
         public Task<RealtimeMediaStream> ConnectAsync(
             RealtimeVideoFormat videoFormat,
@@ -575,7 +575,7 @@ namespace Xmax.SDK
         ///
         /// <remarks>
         /// The stream must belong to this manager. Dimension overloads create a local external stream. Online
-        /// RTC is supported only in Android Player.
+        /// RTC requires an Android, macOS, or Windows x64 Player.
         /// </remarks>
         public Task<RealtimeMediaStream> ConnectAsync(
             int width,
@@ -655,7 +655,7 @@ namespace Xmax.SDK
                 operation
             );
             var remote = await _connection.ConnectAsync(
-                Options.Definition.Name,
+                Options.RequestedModelId,
                 quality.Uplink,
                 operation.Token
             );

@@ -47,7 +47,7 @@ namespace Xmax.SDK
         event Action<RemoteStream?> RemoteStreamChanged;
 
         /// <summary>
-        /// Rejects RTC startup outside Android Player before any server session is created.
+        /// Rejects RTC startup on unsupported platforms before any server session is created.
         /// </summary>
         void ValidatePlatform();
 
@@ -65,7 +65,7 @@ namespace Xmax.SDK
         /// </summary>
         ///
         /// <remarks>
-        /// Core creates the server session and owns its rollback. Online RTC is supported only in Android Player.
+        /// Core creates the server session and owns its rollback. Online RTC requires an Android, macOS, or Windows x64 Player.
         /// </remarks>
         Task ConnectAsync(
             RoomJoinConfiguration info,

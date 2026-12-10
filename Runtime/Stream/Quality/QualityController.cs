@@ -139,7 +139,7 @@ namespace Xmax.SDK
         )
         {
             _baseline = baseline;
-            _history = options.IsAdaptiveQualityEnabled ? new QualityHistory(options.Definition.Name) : null;
+            _history = options.IsAdaptiveQualityEnabled ? new QualityHistory(options.RequestedModelId) : null;
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _uplink = new QualityDirection(
                 baseline,

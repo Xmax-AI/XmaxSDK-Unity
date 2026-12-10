@@ -45,7 +45,7 @@ We introduce XmaxSDK, a Unity SDK designed for real-time interactive video gener
 ## Prerequisites
 
 - Unity 6000.0 or later
-- Android build target (including the ARM64 Android runtime on PICO devices)
+- Android ARM64 (including PICO), macOS on Apple Silicon, or Windows x64 (preview)
 - An Xmax API key
 
 > [!WARNING]
@@ -65,8 +65,24 @@ your project's `Packages/manifest.json`:
 "ai.xmax.sdk": "file:../../XmaxSDK"
 ```
 
-To run the SDK regression tests, install `com.unity.test-framework` 1.6.0
-and add `"testables": ["ai.xmax.sdk"]`.
+### Desktop plug-ins
+
+Download the [Agora Unity SDK archive](https://download.agora.io/sdk/release/Agora_Unity_RTC_SDK_FULL_20260212_633_4.6.2-build.1.zip)
+and [install_agora_desktop.py](./Tools~/install_agora_desktop.py). Run the command for your build target with Python 3.9+ and your Unity project path.
+
+```sh
+# macOS
+python3 install_agora_desktop.py install /path/to/agora.zip /path/to/UnityProject --platform macos
+
+# Windows x64, in PowerShell
+py -3 install_agora_desktop.py install "C:\Downloads\agora.zip" "C:\Projects\UnityProject" --platform windows-x64
+```
+
+On macOS, set **Camera Usage Description** in Player Settings. After building, repair the app before distribution signing.
+
+```sh
+python3 install_agora_desktop.py fix-macos-build /path/to/UnityProject /path/to/MyApp.app
+```
 
 <br>
 
@@ -84,17 +100,17 @@ var client = new XmaxClient(new XmaxConfiguration(
 ));
 
 // Initialize the realtime manager
-var realtime = client.CreateRealtimeManager(new RealtimeConfiguration(RealtimeModel.X2_1));
+var realtime = client.CreateRealtimeManager(new RealtimeConfiguration(RealtimeModel.X2_2));
 
 // Create the video renderer
 var remoteTexture = new XmaxVideoTexture();
 // i420Material is the display object’s material, supporting _YTex, _UTex, and _VTex
 
 // In Unity, capture camera frames in your app and submit them through an external stream
-var videoFormat = new RealtimeVideoFormat(1280, 720, 30);
+var videoFormat = new RealtimeVideoFormat(1920, 1080, 30);
 var localStream = realtime.CreateLocalExternalStream(videoFormat);
 
-// Call continuously from the capture callback on the main thread with upright 1280 × 720 RGBA pixels
+// Call from the main-thread capture callback with upright RGBA pixels matching videoFormat
 void SubmitFrame(byte[] rgba, long timestampMicroseconds)
 {
     localStream.PushVideoFrame(XmaxVideoFrame.CreateRgba(

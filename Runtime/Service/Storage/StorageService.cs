@@ -12,8 +12,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.IO;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -36,38 +34,6 @@ namespace Xmax.SDK
         /// <summary>The unique suffix generator used for each object name.</summary>
         private readonly Func<string> _identifier;
 
-        /// <summary>The known image MIME types used for file uploads without an explicit content type.</summary>
-        private static readonly IReadOnlyDictionary<string, string> ImageTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["jpg"] = "image/jpeg",
-            ["jpeg"] = "image/jpeg",
-            ["jpe"] = "image/jpeg",
-            ["png"] = "image/png",
-            ["gif"] = "image/gif",
-            ["webp"] = "image/webp",
-            ["heic"] = "image/heic",
-            ["heif"] = "image/heif",
-            ["bmp"] = "image/bmp",
-            ["svg"] = "image/svg+xml",
-            ["tif"] = "image/tiff",
-            ["tiff"] = "image/tiff",
-            ["avif"] = "image/avif"
-        };
-
-        /// <summary>The known video MIME types used for file uploads without an explicit content type.</summary>
-        private static readonly IReadOnlyDictionary<string, string> VideoTypes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["mp4"] = "video/mp4",
-            ["mov"] = "video/quicktime",
-            ["m4v"] = "video/x-m4v",
-            ["webm"] = "video/webm",
-            ["avi"] = "video/x-msvideo",
-            ["mkv"] = "video/x-matroska",
-            ["3gp"] = "video/3gpp",
-            ["3g2"] = "video/3gpp2",
-            ["ts"] = "video/mp2t"
-        };
-
         /// <summary>Creates the business service with independently supplied transport, clock, and identity generation.</summary>
         internal StorageService(
             IApiService api,
@@ -85,10 +51,9 @@ namespace Xmax.SDK
         /// <inheritdoc/>
         public async Task<StoredFile> UploadAsync(
             StorageUploadSource source,
-            string fileName,
-            string contentType,
             StorageMediaType mediaType,
             bool checksSafety,
+            bool compressImage,
             StorageProgressListener progress,
             CancellationToken cancellationToken
         )
@@ -99,18 +64,29 @@ namespace Xmax.SDK
             {
                 if (source == null)
                     throw new ArgumentNullException(nameof(source));
-                var type = ResolveContentType(
-                    source,
-                    fileName,
-                    contentType,
-                    mediaType
-                );
-                var safeName = SanitizeFileName(fileName);
-                if (safeName.Length == 0 || (checksSafety && mediaType != StorageMediaType.Image))
+                if (source.ByteCount == 0)
                     throw new XmaxException(
-                        XmaxErrorCode.InvalidConfiguration,
-                        "Storage media name or safety configuration is invalid."
+                        XmaxErrorCode.MediaError,
+                        "Upload media cannot be empty."
                     );
+
+                var type = await Task.Run(
+                    () => StorageUploadContentType.Detect(
+                        source,
+                        mediaType
+                    ),
+                    cancellationToken
+                );
+                cancellationToken.ThrowIfCancellationRequested();
+                if (compressImage)
+                {
+                    source = await MediaUploadImage.PrepareAsync(
+                        source,
+                        type,
+                        cancellationToken
+                    );
+                    type = "image/jpeg";
+                }
 
                 XmaxLogger.Storage.Info(() => "开始上传 (Upload Started)\n"
                     + "├─ " + XmaxLogger.Localized(
@@ -142,7 +118,7 @@ namespace Xmax.SDK
                     true
                 );
                 var objectKey = prefix + _date().ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture)
-                    + "_" + _identifier().ToLowerInvariant() + "_" + safeName;
+                    + "_" + _identifier().ToLowerInvariant();
                 cancellationToken.ThrowIfCancellationRequested();
                 var stored = await _storage.UploadAsync(
                     source,
@@ -309,60 +285,6 @@ namespace Xmax.SDK
             throw new XmaxException(
                 XmaxErrorCode.ApiError,
                 "Invalid storage response field: " + key + "."
-            );
-        }
-
-        /// <summary>Infers file MIME types and rejects content types outside the requested media category.</summary>
-        private static string ResolveContentType(
-            StorageUploadSource source,
-            string fileName,
-            string contentType,
-            StorageMediaType mediaType
-        )
-        {
-            if (contentType == null && source.FilePath != null)
-            {
-                var types = mediaType == StorageMediaType.Image ? ImageTypes : VideoTypes;
-                if (!types.TryGetValue(
-                    Path.GetExtension(fileName).TrimStart('.'),
-                    out contentType
-                ))
-                    throw new XmaxException(
-                        XmaxErrorCode.InvalidConfiguration,
-                        "Unable to infer media content type from file extension."
-                    );
-            }
-            var type = (contentType ?? string.Empty).Trim();
-            var prefix = mediaType == StorageMediaType.Image ? "image/" : "video/";
-            if (!type.StartsWith(
-                prefix,
-                StringComparison.OrdinalIgnoreCase
-            ) || type.IndexOfAny(new[] { '\r', '\n' }) >= 0)
-                throw new XmaxException(
-                    XmaxErrorCode.InvalidConfiguration,
-                    "Content type must begin with " + prefix + "."
-                );
-            return type;
-        }
-
-        /// <summary>Preserves letters, numbers, periods, underscores, and hyphens in uploaded file names.</summary>
-        private static string SanitizeFileName(
-            string fileName
-        )
-        {
-            var sanitized = Regex.Replace(
-                (fileName ?? string.Empty).Trim(),
-                @"[^\p{L}\p{N}._-]+",
-                "_"
-            );
-            return Regex.Replace(
-                sanitized,
-                "_+",
-                "_"
-            ).Trim(
-                '.',
-                '_',
-                '-'
             );
         }
 

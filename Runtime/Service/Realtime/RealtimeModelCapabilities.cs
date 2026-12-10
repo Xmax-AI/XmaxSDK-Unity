@@ -42,6 +42,9 @@ namespace Xmax.SDK
         /// <summary>The fixed camera and generation canvas dimensions. External media need not match a bucket.</summary>
         public IReadOnlyList<RealtimeVideoSize> ResolutionBuckets { get; }
 
+        /// <summary>The supported sizes with the model's recommended frame rate.</summary>
+        public IReadOnlyList<RealtimeVideoFormat> SupportedVideoFormats { get; }
+
         /// <summary>The minimum local media and uplink area, in pixels, or zero when the model has no area floor.</summary>
         public int MinimumPixels { get; }
 
@@ -71,6 +74,14 @@ namespace Xmax.SDK
             DimensionAlignment = dimensionAlignment;
             DefaultCameraVideoFormat = defaultCameraVideoFormat;
             ResolutionBuckets = Array.AsReadOnly((RealtimeVideoSize[])resolutionBuckets.Clone());
+            SupportedVideoFormats = Array.AsReadOnly(Array.ConvertAll(
+                resolutionBuckets,
+                size => new RealtimeVideoFormat(
+                    size.Width,
+                    size.Height,
+                    defaultCameraVideoFormat.Fps
+                )
+            ));
         }
 
         /// <summary>Requires an exact camera bucket match when the model declares fixed sizes.</summary>

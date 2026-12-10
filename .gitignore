@@ -28,9 +28,16 @@
 *.unitypackage
 *.tgz
 
+# Standalone sample and native plug-in installer sources
+!/Examples~/
+!/Tools~/
+/Examples~/DesktopCamera/Packages/packages-lock.json
+
 # Crash and diagnostic files
 sysinfo.txt
 
 # Internal development documentation
 /[Dd]ocs/
 /[Dd]ocs.meta
+/AGENTS.md
+/AGENTS.md.meta

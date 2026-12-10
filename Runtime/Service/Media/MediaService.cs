@@ -53,7 +53,7 @@ namespace Xmax.SDK
             RealtimeModel model
         )
         {
-            return RealtimeModelRegistry.Get(model).Capabilities;
+            return model.GetCapabilities();
         }
 
         /// <summary>

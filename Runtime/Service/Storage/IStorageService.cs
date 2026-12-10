@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 namespace Xmax.SDK
 {
 
-    /// <summary>The media category selecting MIME validation and storage business behavior.</summary>
+    /// <summary>The media category selecting format detection and storage behavior.</summary>
     internal enum StorageMediaType
     {
 
@@ -33,10 +33,9 @@ namespace Xmax.SDK
         /// <summary>Uploads validated media and optionally returns the safety service's image URL.</summary>
         Task<StoredFile> UploadAsync(
             StorageUploadSource source,
-            string fileName,
-            string contentType,
             StorageMediaType mediaType,
             bool checksSafety,
+            bool compressImage,
             StorageProgressListener progress,
             CancellationToken cancellationToken
         );

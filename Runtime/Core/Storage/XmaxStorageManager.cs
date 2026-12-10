@@ -9,7 +9,6 @@
 //
 
 using System;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -35,160 +34,124 @@ namespace Xmax.SDK
         }
 
         /// <inheritdoc/>
-        public async Task<XmaxUploadedFile> UploadImageAsync(
+        public Task<XmaxUploadedFile> UploadImageAsync(
             byte[] data,
-            string fileName,
-            string contentType,
+            bool safetyCheck = false,
+            bool compression = true,
             XmaxStorageProgressHandler progress = null,
             CancellationToken cancellationToken = default
-        )
-        {
-            RequireThread();
-            cancellationToken.ThrowIfCancellationRequested();
-            var source = StorageUploadSource.FromData(data);
-            var result = await _service.UploadAsync(
-                source,
-                fileName,
-                contentType,
-                StorageMediaType.Image,
-                false,
-                ProgressListener(progress),
-                cancellationToken
-            );
-            return new XmaxUploadedFile(
-                result.Url,
-                result.ObjectKey,
-                result.ETag
-            );
-        }
+        ) => UploadAsync(
+            data,
+            StorageMediaType.Image,
+            safetyCheck,
+            compression,
+            progress,
+            cancellationToken
+        );
 
         /// <inheritdoc/>
-        public async Task<XmaxUploadedFile> UploadImageAsync(
+        public Task<XmaxUploadedFile> UploadImageAsync(
             string filePath,
-            string contentType = null,
+            bool safetyCheck = false,
+            bool compression = true,
             XmaxStorageProgressHandler progress = null,
             CancellationToken cancellationToken = default
-        )
-        {
-            RequireThread();
-            cancellationToken.ThrowIfCancellationRequested();
-            var source = StorageUploadSource.FromFile(filePath);
-            var result = await _service.UploadAsync(
-                source,
-                Path.GetFileName(source.FilePath),
-                contentType,
-                StorageMediaType.Image,
-                false,
-                ProgressListener(progress),
-                cancellationToken
-            );
-            return new XmaxUploadedFile(
-                result.Url,
-                result.ObjectKey,
-                result.ETag
-            );
-        }
+        ) => UploadFileAsync(
+            filePath,
+            StorageMediaType.Image,
+            safetyCheck,
+            compression,
+            progress,
+            cancellationToken
+        );
 
         /// <inheritdoc/>
-        public async Task<XmaxUploadedFile> UploadImageWithSafetyCheckAsync(
+        public Task<XmaxUploadedFile> UploadVideoAsync(
             byte[] data,
-            string fileName,
-            string contentType,
             XmaxStorageProgressHandler progress = null,
             CancellationToken cancellationToken = default
-        )
-        {
-            RequireThread();
-            cancellationToken.ThrowIfCancellationRequested();
-            var source = StorageUploadSource.FromData(data);
-            var result = await _service.UploadAsync(
-                source,
-                fileName,
-                contentType,
-                StorageMediaType.Image,
-                true,
-                ProgressListener(progress),
-                cancellationToken
-            );
-            return new XmaxUploadedFile(
-                result.Url,
-                result.ObjectKey,
-                result.ETag
-            );
-        }
+        ) => UploadAsync(
+            data,
+            StorageMediaType.Video,
+            false,
+            false,
+            progress,
+            cancellationToken
+        );
 
         /// <inheritdoc/>
-        public async Task<XmaxUploadedFile> UploadImageWithSafetyCheckAsync(
+        public Task<XmaxUploadedFile> UploadVideoAsync(
             string filePath,
-            string contentType = null,
             XmaxStorageProgressHandler progress = null,
             CancellationToken cancellationToken = default
+        ) => UploadFileAsync(
+            filePath,
+            StorageMediaType.Video,
+            false,
+            false,
+            progress,
+            cancellationToken
+        );
+
+        /// <summary>Validates a local file and starts its upload on the creating thread.</summary>
+        private async Task<XmaxUploadedFile> UploadFileAsync(
+            string filePath,
+            StorageMediaType mediaType,
+            bool safetyCheck,
+            bool compression,
+            XmaxStorageProgressHandler progress,
+            CancellationToken cancellationToken
         )
         {
             RequireThread();
             cancellationToken.ThrowIfCancellationRequested();
-            var source = StorageUploadSource.FromFile(filePath);
-            var result = await _service.UploadAsync(
-                source,
-                Path.GetFileName(source.FilePath),
-                contentType,
-                StorageMediaType.Image,
-                true,
-                ProgressListener(progress),
+            return await TransferAsync(
+                StorageUploadSource.FromFile(filePath),
+                mediaType,
+                safetyCheck,
+                compression,
+                progress,
                 cancellationToken
-            );
-            return new XmaxUploadedFile(
-                result.Url,
-                result.ObjectKey,
-                result.ETag
             );
         }
 
-        /// <inheritdoc/>
-        public async Task<XmaxUploadedFile> UploadVideoAsync(
+        /// <summary>Validates encoded bytes and starts their upload on the creating thread.</summary>
+        private async Task<XmaxUploadedFile> UploadAsync(
             byte[] data,
-            string fileName,
-            string contentType,
-            XmaxStorageProgressHandler progress = null,
-            CancellationToken cancellationToken = default
+            StorageMediaType mediaType,
+            bool safetyCheck,
+            bool compression,
+            XmaxStorageProgressHandler progress,
+            CancellationToken cancellationToken
         )
         {
             RequireThread();
             cancellationToken.ThrowIfCancellationRequested();
-            var source = StorageUploadSource.FromData(data);
-            var result = await _service.UploadAsync(
-                source,
-                fileName,
-                contentType,
-                StorageMediaType.Video,
-                false,
-                ProgressListener(progress),
+            return await TransferAsync(
+                StorageUploadSource.FromData(data),
+                mediaType,
+                safetyCheck,
+                compression,
+                progress,
                 cancellationToken
-            );
-            return new XmaxUploadedFile(
-                result.Url,
-                result.ObjectKey,
-                result.ETag
             );
         }
 
-        /// <inheritdoc/>
-        public async Task<XmaxUploadedFile> UploadVideoAsync(
-            string filePath,
-            string contentType = null,
-            XmaxStorageProgressHandler progress = null,
-            CancellationToken cancellationToken = default
+        /// <summary>Returns the uploaded object and adapts transfer progress for your app.</summary>
+        private async Task<XmaxUploadedFile> TransferAsync(
+            StorageUploadSource source,
+            StorageMediaType mediaType,
+            bool safetyCheck,
+            bool compression,
+            XmaxStorageProgressHandler progress,
+            CancellationToken cancellationToken
         )
         {
-            RequireThread();
-            cancellationToken.ThrowIfCancellationRequested();
-            var source = StorageUploadSource.FromFile(filePath);
             var result = await _service.UploadAsync(
                 source,
-                Path.GetFileName(source.FilePath),
-                contentType,
-                StorageMediaType.Video,
-                false,
+                mediaType,
+                safetyCheck,
+                compression,
                 ProgressListener(progress),
                 cancellationToken
             );

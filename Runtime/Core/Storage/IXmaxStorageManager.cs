@@ -27,53 +27,45 @@ namespace Xmax.SDK
     public interface IXmaxStorageManager
     {
 
-        /// <summary>Uploads image bytes, completing after the transfer.</summary>
+        /// <summary>Uploads encoded image bytes and optionally checks their content after transfer.</summary>
+        ///
+        /// <remarks>
+        /// Compression defaults to JPEG quality 90 with a white background and a 1080 × 1920 pixel area
+        /// limit. Compression uses Unity's PNG and JPEG decoders. Set compression to false to preserve the
+        /// original bytes. The SDK detects their MIME type.
+        /// </remarks>
+        /// <param name="data">The encoded image bytes to upload.</param>
+        /// <param name="safetyCheck">Whether to check the uploaded image and return the checked URL.</param>
+        /// <param name="compression">Whether to resize as needed and encode as JPEG.</param>
+        /// <param name="progress">The transfer progress callback, if supplied.</param>
+        /// <param name="cancellationToken">Cancels the upload and any pending safety check.</param>
         Task<XmaxUploadedFile> UploadImageAsync(
             byte[] data,
-            string fileName,
-            string contentType,
+            bool safetyCheck = false,
+            bool compression = true,
             XmaxStorageProgressHandler progress = null,
             CancellationToken cancellationToken = default
         );
 
-        /// <summary>Uploads an existing image file, completing after the transfer.</summary>
+        /// <summary>Uploads a local image with optional JPEG compression and safety checking.</summary>
         Task<XmaxUploadedFile> UploadImageAsync(
             string filePath,
-            string contentType = null,
+            bool safetyCheck = false,
+            bool compression = true,
             XmaxStorageProgressHandler progress = null,
             CancellationToken cancellationToken = default
         );
 
-        /// <summary>Uploads image bytes and checks image safety before returning its URL.</summary>
-        Task<XmaxUploadedFile> UploadImageWithSafetyCheckAsync(
-            byte[] data,
-            string fileName,
-            string contentType,
-            XmaxStorageProgressHandler progress = null,
-            CancellationToken cancellationToken = default
-        );
-
-        /// <summary>Uploads an existing image file and checks image safety before returning its URL.</summary>
-        Task<XmaxUploadedFile> UploadImageWithSafetyCheckAsync(
-            string filePath,
-            string contentType = null,
-            XmaxStorageProgressHandler progress = null,
-            CancellationToken cancellationToken = default
-        );
-
-        /// <summary>Uploads video bytes, completing after the transfer.</summary>
+        /// <summary>Uploads encoded video bytes after detecting the container MIME type.</summary>
         Task<XmaxUploadedFile> UploadVideoAsync(
             byte[] data,
-            string fileName,
-            string contentType,
             XmaxStorageProgressHandler progress = null,
             CancellationToken cancellationToken = default
         );
 
-        /// <summary>Uploads an existing video file, completing after the transfer.</summary>
+        /// <summary>Uploads a local video after detecting the container MIME type.</summary>
         Task<XmaxUploadedFile> UploadVideoAsync(
             string filePath,
-            string contentType = null,
             XmaxStorageProgressHandler progress = null,
             CancellationToken cancellationToken = default
         );

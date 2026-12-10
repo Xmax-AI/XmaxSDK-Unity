@@ -176,7 +176,7 @@ namespace Xmax.SDK
         ///
         /// <remarks>
         /// The stream must belong to this manager. Dimension overloads create a local external stream. Online
-        /// RTC is supported only in Android Player.
+        /// RTC requires an Android, macOS, or Windows x64 Player.
         /// </remarks>
         Task<RealtimeMediaStream> ConnectAsync(
             RealtimeMediaStream localStream,
@@ -190,7 +190,7 @@ namespace Xmax.SDK
         ///
         /// <remarks>
         /// The stream must belong to this manager. Dimension overloads create a local external stream. Online
-        /// RTC is supported only in Android Player.
+        /// RTC requires an Android, macOS, or Windows x64 Player.
         /// </remarks>
         Task<RealtimeMediaStream> ConnectAsync(
             RealtimeVideoFormat format,

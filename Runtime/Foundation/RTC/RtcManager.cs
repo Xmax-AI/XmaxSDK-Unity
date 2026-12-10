@@ -9,6 +9,7 @@
 //
 
 using System;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -76,11 +77,28 @@ namespace Xmax.SDK
         /// <inheritdoc/>
         public void ValidatePlatform()
         {
-            if (Application.platform != RuntimePlatform.Android)
+            if (!IsSupportedPlayer())
                 throw new XmaxException(
                     XmaxErrorCode.NotSupported,
-                    "XmaxSDK RTC supports Android Player only."
+                    "XmaxSDK RTC requires an Android, macOS, or Windows x64 Unity Player."
                 );
+        }
+
+        /// <summary>Checks whether the current player has a supported native RTC architecture.</summary>
+        private static bool IsSupportedPlayer()
+        {
+            switch (Application.platform)
+            {
+                case RuntimePlatform.Android:
+                    return true;
+                case RuntimePlatform.OSXPlayer:
+                    return RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ||
+                        RuntimeInformation.ProcessArchitecture == Architecture.X64;
+                case RuntimePlatform.WindowsPlayer:
+                    return RuntimeInformation.ProcessArchitecture == Architecture.X64;
+                default:
+                    return false;
+            }
         }
 
         /// <inheritdoc/>
@@ -90,7 +108,7 @@ namespace Xmax.SDK
         {
             cancellationToken.ThrowIfCancellationRequested();
             // Local preview remains available in the Editor without loading native RTC.
-            if (Application.platform != RuntimePlatform.Android || _platform != null)
+            if (!IsSupportedPlayer() || _platform != null)
                 return;
             if (SynchronizationContext.Current == null)
                 throw new XmaxException(
@@ -105,9 +123,15 @@ namespace Xmax.SDK
                 _platform = _makePlatform();
                 _lease = lease;
             }
-            catch
+            catch (Exception error)
             {
                 lease.Dispose();
+                if (error is DllNotFoundException || error is EntryPointNotFoundException || error is BadImageFormatException)
+                    throw new XmaxException(
+                        XmaxErrorCode.RtcError,
+                        "The Agora RTC native plug-in could not be loaded. Check the plug-in version and architecture for this player.",
+                        innerException: error
+                    );
                 throw;
             }
         }
